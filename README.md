@@ -1,93 +1,92 @@
-# A-3Tier-Architecture
+# 🏗️ Three-Tier Architecture on AWS EKS — Terraform · CI/CD · GitOps
 
+> **API Gateway–fronted 3-tier microservices platform** on **AWS EKS**, provisioned with **Terraform**, shipped through **GitLab CI** and **ArgoCD**.
 
+This repository is the **team implementation workspace** for the complete AWS reference architecture:
 
-## Getting started
+| Doc | What it is |
+|---|---|
+| [`t-3-architecture2.md`](t-3-architecture2.md) | **Design blueprint** — full architecture, toolchain, repo layout, phases, guardrails |
+| [`BUILD_PLAN.md`](BUILD_PLAN.md) | **Living task checklist** — tick stages as they complete (6 stages + guardrails) |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Research/design notes (reference only) |
+| [`IaaC/`](IaaC/) | **Terraform** — root config + `modules/{vpc, security, compute}` |
+| [`K8s/`](K8s/) | Kubernetes deployment manifests **(Stage 3, not started)** |
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+---
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## High-level architecture
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/ptkesava/a-3tier-architecture.git
-git branch -M main
-git push -uf origin main
+Developer (macOS) ──► AWS VPC via Terraform      │   Git ──► GitLab CI
+              (VPC 10.0.0.0/16)                  │    compile → test → SonarQube → Trivy → Docker push
+  2 public subnets  (IGW): ALB + EC2 CI Runner    │              ▼
+  2 private subnets (NAT): EKS nodes + DBs        │         Registry (Docker Hub / ECR)
+                       │                         │              ▼
+                       │                     ArgoCD GitOps ──► EKS cluster (robot-shop)
+                       ▼
+              3-TIER: Web UI → 5 microservices → PostgreSQL / Redis
 ```
 
-## Integrate with your tools
+- **Tier 1** — Web / Ingress (frontend pushed via ALB)
+- **Tier 2** — 5 microservices: `api-gateway`, `user`, `catalog`, `order`, `cart`
+- **Tier 3** — Data: PostgreSQL (RDS) + Redis (ElastiCache)
 
-* [Set up project integrations](https://gitlab.com/ptkesava/a-3tier-architecture/-/settings/integrations)
+---
 
-## Collaborate with your team
+## Repository structure
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```
+├── ARCHITECTURE.md   # research/design note
+├── BUILD_PLAN.md     # task-tracking checklist (tick as you go)
+├── t-3-architecture2.md  # full design blueprint
+├── IaaC/             # Terraform (current work — infra base)
+│   ├── main.tf       # module composition
+│   ├── variables.tf  # inputs (values in tfvars)
+│   ├── provider.tf   # aws provider
+│   ├── backend.tf    # S3 remote state
+│   ├── data.tf       # artifacts bucket
+│   ├── outputs.tf
+│   ├── terraform.tfvars  # values (gitignored)
+│   └── modules/{vpc, security, compute}/
+└── K8s/              # Kubernetes manifests (Stage 3)
+```
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## Toolchain
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+| Area | Tool |
+|---|---|
+| IaC | Terraform ≥ 1.5 · AWS provider ~>5.0 |
+| VCS/CI | GitLab CI |
+| Code quality / security | SonarQube :9000 · Trivy |
+| Orchestration | Kubernetes (EKS) v1.30 · Helm |
+| GitOps | ArgoCD |
+| Observability | CloudWatch (logs/metrics) |
 
-***
+---
 
-# Editing this README
+## Build progress (checklist in `BUILD_PLAN.md`)
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+| Stage | Status |
+|---|---|
+| 0 · Bootstrap | ✅ **done** — repo + git + README + `.gitignore`, initial commit made |
+| 1 · 5 app services | not started |
+| 2 · Infra base | `[~]` coded + validate ✓; **not applied** (S3 bucket pending) |
+| 3 · K8s manifests | not started |
+| 4 · CI/CD | not started |
+| 5 · ArgoCD | not started |
 
-## Suggestions for a good README
+**Immediate next step (Stage 2):** create S3 state bucket `kpt-firstvpc`, then `terraform init -migrate-state` → first `apply` (dev region `us-east-1`).
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+---
 
-## Name
-Choose a self-explaining name for your project.
+## Running locally (future, Stage 1)
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+```
+docker compose up   # 5 services + PostgreSQL + Redis
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+---
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+> ⚠️ **Secrets:** all `*.pem`, `*.key`, `.env` are gitignored — never commit keys/credentials.
