@@ -1,0 +1,28 @@
+# --- secrets / credentials — NEVER commit ---
+*.pem
+*.key
+.env
+.aws/
+credentials
+
+# --- terraform local/remote state ---
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+
+# --- per-env tfvars (may hold secrets) ---
+terraform.dev.tfvars
+terraform.prod.tfvars
+
+# --- build artifacts ---
+target/
+node_modules/
+dist/
+*.class
+
+# --- logs ---
+*.log
+
+# --- os ---
+.DS_Store

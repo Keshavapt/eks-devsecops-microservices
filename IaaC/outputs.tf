@@ -1,0 +1,33 @@
+# outputs.tf — expose the useful deployment outputs at the root level.
+
+output "environment" {
+  value = var.environment
+}
+
+output "ci_runner_public_ip" {
+  description = "Public IP address of the EC2 CI Runner / SonarQube instance"
+  value       = module.compute.runner_public_ip
+}
+
+output "ci_runner_instance_id" {
+  description = "EC2 Runner instance id"
+  value       = module.compute.runner_id
+}
+
+output "vpc_id" {
+  description = "VPC ID"
+  value       = module.vpc.vpc_id
+}
+
+output "public_subnet_ids" {
+  value = module.vpc.public_subnet_ids
+}
+
+output "private_subnet_ids" {
+  value = module.vpc.private_subnet_ids
+}
+
+output "sonarqube_url" {
+  description = "SonarQube Web UI access URL"
+  value       = "http://${module.compute.runner_public_ip}:9000"
+}
