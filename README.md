@@ -70,7 +70,7 @@ Developer (macOS) ──► AWS VPC via Terraform      │   Git ──► GitLa
 
 | Stage | Status |
 |---|---|
-| 0 · Bootstrap | `[`~`]` repo + git done; README + .gitignore being added |
+| 0 · Bootstrap | ✅ **done** — repo + git + README + `.gitignore`, initial commit made |
 | 1 · 5 app services | not started |
 | 2 · Infra base | `[~]` coded + validate ✓; **not applied** (S3 bucket pending) |
 | 3 · K8s manifests | not started |

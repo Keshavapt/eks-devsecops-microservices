@@ -8,7 +8,7 @@
 > **Repo root:** `three-tier-architecture-demo_1/` (new, greenfield — not yet created)
 >
 > **🔝 Progress status board (tick as you go):**
-> - [ ] **Stage 0** Bootstrap (repo, git, README) — *blocked: greenfield repo not created yet*
+> - [x] **Stage 0** Bootstrap (repo, git, README, gitignore) — **DONE** (initial commit made 📤)
 > - [ ] **Stage 1** 5 app services + docker compose — *scoped only, not written*
 > - [~] **Stage 2** Infra base (VPC/SG/EC2) — *coded + module-split + validate ✓, **not applied to AWS***
 > - [ ] **Stage 3** K8s manifests
@@ -26,16 +26,25 @@
 
 ## Stage 0 — Project Bootstrap
 
-- [ ] 0.1  Create repo root `three-tier-architecture-demo_1/` — **not created** (greenfield)
-- [ ] 0.2  `git init` inside the repo — **not created**
-- [ ] 0.3  Create `README.md` — **not created**
-- [x] 0.4  Create `.gitignore` (**before any code/secrets**) — `IaaC/.gitignore` **done**
+- [x] 0.1  Repo root = **`projects/A-3Tier-Architecture`** (no separate repo needed) — `[x]` done
+- [x] 0.2  `git init` in the repo — **done** (branch `master`, initial commit made)
+- [x] 0.3  Create `README.md` — **done** (repo overview, links to blueprint + checklist)
+- [x] 0.4  Create `.gitignore` (**before any code/secrets**) — **both repo-root + `IaaC/` done**
        - `.terraform/`, `*.tfstate`, `*.tfstate.backup`, `.terraform.lock.hcl` ✅
-       - `*.pem`, `*.key`, `.env` ✅
-       - `target/`, `node_modules/`, `.DS_Store` ✅
-       - ⚠️ a repo-root `.gitignore` copy is still pending with 0.1 (folder doesn't exist yet)
+       - `*.pem`, `*.key`, `.env`, `credentials` ✅  (both `.pem` private keys excluded)
+       - `terraform.dev.tfvars`, `terraform.prod.tfvars` ✅
+       - `target/`, `node_modules/`, `dist/`, `*.class`, `*.log` ✅
+       - `.DS_Store` ✅
 
-> ✅ **Stage 0 gate (partially met):** `.gitignore` exists for `IaaC/`; the repo-root gate (repo + git + README) waits on the greenfield repo being created.
+> ✅ **Stage 0 gate MET:** repo exists (this dir), git initialized, `README.md` + `.gitignore` committed, **no secrets tracked** (confirmed: `.pem` files excluded). Done — first commit made.
+
+### 📤 Git push note (Stage 0)
+> No remote is configured yet. To push to GitLab, add your remote URL like this:
+> ```bash
+> git remote add origin <gitlab-repo-url>
+> git push -u origin master
+> ```
+> You'll be told to push again after **each completed stage**.
 
 ---
 
