@@ -48,8 +48,17 @@ Developer (macOS) ──► AWS VPC via Terraform      │   Git ──► GitLa
 │   ├── outputs.tf
 │   ├── terraform.tfvars  # values (gitignored)
 │   └── modules/{vpc, security, compute}/
+├── src/              # application source (Stage 1)
+│   ├── pom.xml       # maven parent aggregator
+│   ├── backend/{api-gateway, user, catalog, order, cart}-service/
+│   ├── frontend/     # web UI (thin)
+│   └── common/       # shared code (future → separate project)
+├── ci/templates/     # reusable pipeline includes (Stage 4)
 └── K8s/              # Kubernetes manifests (Stage 3)
 ```
+
+> **Repo topology:** single repo now; `src/` folders **mirror future GitLab projects** so we can
+> split folder→project mechanically when per-service access control is needed.
 
 ---
 
