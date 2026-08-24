@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Shop · Control Panel</title>
+<style>
+  :root{--ok:#22c55e;--down:#ef4444;--bg:#0f172a;--card:#1e293b;--txt:#e2e8f0}
+  *{box-sizing:border-box;font-family:system-ui,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--txt);display:flex;flex-direction:column;align-items:center;padding:2rem 1rem}
+  h1{font-weight:700;margin-bottom:.25rem}
+  p.sub{opacity:.6;margin-top:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;width:100%;max-width:840px;margin-top:1.5rem}
+  .card{background:var(--card);border-radius:12px;padding:1rem 1.25rem;display:flex;justify-content:space-between;align-items:center}
+  .pill{font-size:.75rem;font-weight:700;padding:.35rem .75rem;border-radius:999px;background:var(--down)}
+  .pill.ok{background:var(--ok);color:#052e16}
+  button{margin-top:1.5rem;background:#2563eb;color:#fff;border:0;padding:.6rem 1.4rem;border-radius:8px;font-size:1rem;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>🤖 Robot Shop</h1>
+<p class="sub">Three-tier control panel · served by nginx</p>
+<div class="grid" id="grid"></div>
+<button onclick="checkAll()">↻ Refresh status</button>
+
+<script>
+/* Health targets — relative paths, so this works behind the API
+   gateway / ingress without hardcoding any hostnames. */
+const SERVICES=[
+  {n:"API Gateway",  p:8080, path:"/api/gateway/health"},
+  {n:"Notification", p:8081, path:"/api/notifications/health"},
+  {n:"Product",      p:8082, path:"/api/products/health"},
+  {n:"Payment",      p:8083, path:"/api/payments/health"},
+  {n:"Auth",         p:8084, path:"/api/auth/health"}
+];
+const id=s=>s.replace(/\W/g,"");
+const grid=document.getElementById("grid");
+grid.innerHTML=SERVICES.map(s =>
+  `<div class="card"><span>${s.n} <small style="opacity:.5">:${s.p}</small></span><span class="pill" id="${id(s.n)}">…</span></div>`
+).join("");
+
+async function checkAll(){
+  for(const s of SERVICES){
+    const el=document.getElementById(id(s.n));
+    el.textContent="…"; el.classList.remove("ok");
+    try{
+      const r=await fetch(s.path,{cache:"no-store"});
+      el.textContent=r.ok?"UP":"ERR "+r.status;
+      if(r.ok) el.classList.add("ok");
+    }catch(e){ el.textContent="DOWN"; }
+  }
+}
+checkAll();
+</script>
+</body>
+</html>
