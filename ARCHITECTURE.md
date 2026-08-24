@@ -66,6 +66,7 @@ concept on one architecture.
 │   RDS PostgreSQL (primary DB)     ElastiCache Redis (cache)        │
 │   S3 (static assets / backups)    └─ 2 databases per Video 1       │
 └────────────────────────────────────────────────────────────────────┘
+
 ```
 
 ---
@@ -95,10 +96,10 @@ Kubernetes **HPA** (Horizontal Pod Autoscaler).
 | # | Microservice | Responsibility | Backing store |
 |---|--------------|----------------|---------------|
 | 1 | `api-gateway` | Single entry, auth, routing | — |
-| 2 | `user-service` | Customers, signup/login, JWT | PostgreSQL |
-| 3 | `catalog-service` | Products, inventory | PostgreSQL |
-| 4 | `cart-service` | Shopping cart state | Redis |
-| 5 | `order-service` | Orders, payment flows | PostgreSQL |
+| 2 | `auth-service` | Customers, signup/login, JWT | PostgreSQL |
+| 3 | `product-service` | Products, inventory | PostgreSQL |
+| 4 | `notification-service` | Shopping cart state | Redis |
+| 5 | `payment-service` | Orders, payment flows | PostgreSQL |
 | 6 | `payment-service` | Payments, refunds | PostgreSQL |
 | 7 | `notification-service` | Emails, SMS (SNS/SES) | S3 / queue |
 | 8 | `inventory-service` | Stock updates (Video 1) | Redis + PostgreSQL |
@@ -181,7 +182,7 @@ k8s/
 │   ├── service.yaml
 │   └── ingress.yaml          # exposed via ALB ingress controller
 ├── services/
-│   ├── user-service/
+│   ├── auth-service/
 │   │   ├── deployment.yaml
 │   │   ├── service.yaml
 │   │   ├── hpa.yaml

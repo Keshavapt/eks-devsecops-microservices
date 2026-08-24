@@ -5,11 +5,11 @@
 >
 > **Status legend:** `[ ]` not started · `[x]` done · `[~]` in progress
 >
-> **Repo root:** `three-tier-architecture-demo_1/` (new, greenfield — not yet created)
+> **Repo root:** `projects/A-3Tier-Architecture` (git repo → origin `gitlab.com/ptkesava/a-3tier-architecture`)
 >
 > **🔝 Progress status board (tick as you go):**
 > - [x] **Stage 0** Bootstrap (repo, git, README, gitignore) — **DONE** (initial commit made 📤)
-> - [ ] **Stage 1** 5 app services + docker compose — *scoped only, not written*
+> - [x] **Stage 1** 6 containerized components (5 backends + web-ui) - DONE 24-Aug: code+tests, Dockerfiles, VERSION scheme, build/test scripts
 > - [~] **Stage 2** Infra base (VPC/SG/EC2) — *coded + module-split + validate ✓, **not applied to AWS***
 > - [ ] **Stage 3** K8s manifests
 > - [ ] **Stage 4** CI/CD
@@ -21,6 +21,12 @@
 >   (dev → `us-east-1`, prod → `us-west-2`).
 > - ✅ S3 state lock = **S3 lockfile** (`use_lockfile`, DynamoDB locking is deprecated).
 > - ✅ Network = **2 public + 2 private subnets**; private are NAT-only (no IGW), tagged `internal-elb`.
+> - ✅ **Repo topology = single repo now, split later** — `src/` folders mirror future GitLab projects
+- ✅ **Service rename (24-Aug):** user->auth | catalog->product | order->payment | cart->notification -- enterprise-neutral, resume-aligned
+- ✅ **Image slim-down (24-Aug):** runtime amazoncorretto:17 (JDK) -> eclipse-temurin:17-jre -- 785->488MB (-38%) per image, compressed ~229->~142MB; 5/5 health checks PASS; next rung: jlink custom runtime (~100MB target)
+- u2705 **Tag policy (24-Aug):** resolve chain = VERSION file -> git tag (v stripped) -> commit SHA -> latest (fallback ONLY, never deploy :latest). Shared lib: common/image-tag.sh (sourced by scripts/build-all.sh); CI mirror: common/gitlab-ci-build.yml (wired Stage 4). Opt-in dev alias via ALIAS_LATEST=1
+>   (backend per-service subdirs, common, frontend). Per-service pipelines via `rules:changes` + CI includes.
+>   When access isolation is needed → split folder→project mechanically.
 
 ---
 
@@ -38,33 +44,67 @@
 
 > ✅ **Stage 0 gate MET:** repo exists (this dir), git initialized, `README.md` + `.gitignore` committed, **no secrets tracked** (confirmed: `.pem` files excluded). Done — first commit made.
 
-### 📤 Git push note (Stage 0)
-> No remote is configured yet. To push to GitLab, add your remote URL like this:
+### 📤 Git push workflow (per the agreed stage-branch model)
+> GitLab remote already configured: `origin → gitlab.com/ptkesava/a-3tier-architecture`.
+> `main` is the protected default. **We work only on stage branches:**
 > ```bash
-> git remote add origin <gitlab-repo-url>
-> git push -u origin master
+> # stage branches: stage1, stage2, … (never commit directly to main)
+> git checkout -b stage1        # (currently on stage1)
+> git push -u origin stage1     # push as you complete work
 > ```
-> You'll be told to push again after **each completed stage**.
+> When a stage is done → open a **Merge Request `stageN → main`** in GitLab (merge happens there).
+> I'll prompt you when it's time to push.
 
 ---
 
 ## Stage 1 — Application Source (P0)
 
 - [x] 1.0  **Scope decision (23-Aug):** 8 → **5 services** enough to prove the architecture (dev + learning). Value = CI/CD + deploy/cloud, not app logic.
+- [x] 1.1  **Repo topology decision (23-Aug):** single repo now — `src/` folders **mirror future GitLab projects** so the split later is mechanical.
+
+**Skeleton layout (agreed):**
+
+```text
+src/                                    # application source (Stage 1)
+├── pom.xml                             # maven parent aggregator
+├── backend/                            # future → one GitLab project per service
+│   ├── api-gateway/    pom + app + 1 controller
+│   ├── auth-service/   (…)
+│   ├── product-service/(…)
+│   ├── payment-service/  (…)
+│   └── notification-service/   (…)
+├── frontend/                           # future → frontend project
+│   └── xyz/                            # web UI (thin)
+└── common/                             # future → common project (shared code)
+ci/templates/                           # reusable pipeline includes (Stage 4)
+```
+
+| Folder (now) | Future GitLab project | When it splits |
+|---|---|---|
+| `backend/api-gateway` | `api-gateway` | needs own access control |
+| `backend/auth-service` | `auth-service` | ↑ |
+| `backend/product-service` | `product-service` | ↑ |
+| `backend/payment-service` | `payment-service` | ↑ |
+| `backend/notification-service` | `notification-service` | ↑ |
+| `frontend/xyz` | `frontend` | ↑ |
+| `common/` | `common` | when 2+ services reuse code |
+| `ci/templates/` | stays in repo root (or moves with deploy repo) | Stage 4 |
 
 **Services (5):**
-- [ ] 1.1 `api-gateway` — entry point: auth, rate-limit, routing (no DB)
-- [ ] 1.2 `user-service` — login/JWT → **PostgreSQL**
-- [ ] 1.3 `catalog-service` — product catalog → **PostgreSQL**
-- [ ] 1.4 `order-service` — orders/payments → **PostgreSQL**
-- [ ] 1.5 `cart-service` — shopping cart → **Redis**
+- [x] 1.2 `api-gateway` — entry point (no DB) — **done 24-Aug:** code + tests + multi-stage Dockerfile; image built & runtime-verified locally (`Gateway is OK`, `/actuator/health` UP)
+- [x] 1.3 `auth-service` — login/JWT → **PostgreSQL** — code + Dockerfile ✅ 24-Aug
+- [x] 1.4 `product-service` — product catalog → **PostgreSQL** — code + Dockerfile ✅ 24-Aug
+- [x] 1.5 `payment-service` — orders/payments → **PostgreSQL** — code + Dockerfile ✅ 24-Aug
+- [x] 1.6 `notification-service` — shopping cart → **Redis** — code + Dockerfile ✅ 24-Aug
+- [x] 1.6.1 `frontend/web-ui` — thin static dashboard on **nginx :8085** (single-stage image, envsubst PORT template) — done 24-Aug; built & page/cache-header verified
 
 **Files to create:**
-- [ ] 1.6 `src/pom.xml` — Maven parent
-- [ ] 1.7 `src/api-gateway/` — gateway bootstrap
-- [ ] 1.8 `src/{user,catalog,order,cart}-service/` — 4 skeletons (pom + `Application.java` + 1 REST controller)
-- [ ] 1.9 `Dockerfile` ×5 — per-service image
-- [ ] 1.10 `docker-compose.yml` — 5 services + PostgreSQL + Redis
+- [x] 1.7 ~~Maven parent pom~~ **dropped 24-Aug:** each service = standalone Boot app w/ own pom (mirrors future repo-per-service split)
+- [x] 1.8 per-service `pom.xml` (×5) — module poms inheriting parent ✅ 24-Aug
+- [x] 1.9 per-service `src/main/java/…/Application.java` + 1 REST controller (×5) ✅ 24-Aug
+- [x] 1.10 `Dockerfile` ×5 — per-service image (multi-stage, tagged by CI) — **all 5 done 24-Aug:** multi-stage builds; runtime = amazoncorretto:17 (AWS-native pick); 4/4 images built & health-verified locally
+- [x] 1.11 ~~docker-compose~~ DROPPED 24-Aug -> replaced by VERSION-tagged images + scripts/test-all.sh gate. K8s deployment MOVED TO STAGE 3 (user-led; rule: each concern its own file - deployment.yaml / service.yaml / config separate)
+- [x] 1.12 ~~ci/templates scaffold~~ DROPPED 24-Aug -- nothing to abstract until Stage 4 pipelines exist
 
 ### 🔎 Observability (CloudWatch) — planned across phases
 
@@ -77,7 +117,7 @@
 | VPC Flow Logs | accepted/rejected packets → CloudWatch Logs (enable in VPC module) |
 | CloudTrail | IAM/audit trail |
 
-> ✅ **Stage 1 gate (pending):** 5 services boot locally via `docker compose up`; health endpoints respond; each emits **stdout logs** (captured by pod addon in Stage 3).
+> ✅ **Stage 1 gate - MET 24-Aug:** local proof = scripts/test-all.sh -> 5/5 PASS on :1.0.0 images. K8s manifests deferred to Stage 3 by design.
 
 ---
 
