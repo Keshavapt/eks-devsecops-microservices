@@ -15,7 +15,9 @@ resource "aws_key_pair" "kpt" {
   public_key = file(var.key_public_key_path)
 }
 
-# The runner. prevent_destroy guards against accidental teardown while CI is live.
+# The runner.
+# LIFECYCLE POLICY (24-Aug): DEV stack -> intentionally destroyed between
+# sessions to stop billing, so prevent_destroy stays OFF here. Re-enable in prod.
 resource "aws_instance" "runner" {
   ami                         = coalesce(var.ami_id, data.aws_ami.ubuntu.id)
   instance_type               = var.instance_type
@@ -33,7 +35,7 @@ resource "aws_instance" "runner" {
   }
 
   lifecycle {
-    prevent_destroy = true
-    ignore_changes  = [ami, user_data, key_name]
+    # prevent_destroy = true   # DEV: disabled for budget-cycling — re-enable in PROD stack
+    ignore_changes = [ami, user_data, key_name]
   }
 }

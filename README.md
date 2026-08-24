@@ -4,13 +4,13 @@
 
 This repository is the **team implementation workspace** for the complete AWS reference architecture:
 
-| Doc | What it is |
-|---|---|
+| Doc                                            | What it is                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [`t-3-architecture2.md`](t-3-architecture2.md) | **Design blueprint** — full architecture, toolchain, repo layout, phases, guardrails |
-| [`BUILD_PLAN.md`](BUILD_PLAN.md) | **Living task checklist** — tick stages as they complete (6 stages + guardrails) |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Research/design notes (reference only) |
-| [`IaaC/`](IaaC/) | **Terraform** — root config + `modules/{vpc, security, compute}` |
-| [`K8s/`](K8s/) | Kubernetes deployment manifests **(Stage 3, not started)** |
+| [`BUILD_PLAN.md`](BUILD_PLAN.md)               | **Living task checklist** — tick stages as they complete (6 stages + guardrails)     |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md)           | Research/design notes (reference only)                                               |
+| [`IaaC/`](IaaC/)                               | **Terraform** — root config + `modules/{vpc, security, compute}`                     |
+| [`K8s/`](K8s/)                                 | Kubernetes deployment manifests **(Stage 3, not started)**                           |
 
 ---
 
@@ -64,29 +64,29 @@ Developer (macOS) ──► AWS VPC via Terraform      │   Git ──► GitLa
 
 ## Toolchain
 
-| Area | Tool |
-|---|---|
-| IaC | Terraform ≥ 1.5 · AWS provider ~>5.0 |
-| VCS/CI | GitLab CI |
-| Code quality / security | SonarQube :9000 · Trivy |
-| Orchestration | Kubernetes (EKS) v1.30 · Helm |
-| GitOps | ArgoCD |
-| Observability | CloudWatch (logs/metrics) |
+| Area                    | Tool                                 |
+| ----------------------- | ------------------------------------ |
+| IaC                     | Terraform ≥ 1.5 · AWS provider ~>5.0 |
+| VCS/CI                  | GitLab CI                            |
+| Code quality / security | SonarQube :9000 · Trivy              |
+| Orchestration           | Kubernetes (EKS) v1.30 · Helm        |
+| GitOps                  | ArgoCD                               |
+| Observability           | CloudWatch (logs/metrics)            |
 
 ---
 
 ## Build progress (checklist in `BUILD_PLAN.md`)
 
-| Stage | Status |
-|---|---|
-| 0 · Bootstrap | ✅ **done** — repo + git + README + `.gitignore`, initial commit made |
-| 1 · 5 app services | not started |
-| 2 · Infra base | `[~]` coded + validate ✓; **not applied** (S3 bucket pending) |
-| 3 · K8s manifests | not started |
-| 4 · CI/CD | not started |
-| 5 · ArgoCD | not started |
+| Stage              | Status                                                                |
+| ------------------ | --------------------------------------------------------------------- |
+| 0 · Bootstrap      | ✅ **done** — repo + git + README + `.gitignore`, initial commit made |
+| 1 · 5 app services | not started                                                           |
+| 2 · Infra base     | `[~]` coded + validate ✓; **not applied** (S3 bucket pending)         |
+| 3 · K8s manifests  | not started                                                           |
+| 4 · CI/CD          | not started                                                           |
+| 5 · ArgoCD         | not started                                                           |
 
-**Immediate next step (Stage 2):** create S3 state bucket `kpt-firstvpc`, then `terraform init -migrate-state` → first `apply` (dev region `us-east-1`).
+**Immediate next step (Stage 2):** create S3 state bucket `kpt-devvpc`, then `terraform init -migrate-state` → first `apply` (dev region `us-east-1`).
 
 ---
 
