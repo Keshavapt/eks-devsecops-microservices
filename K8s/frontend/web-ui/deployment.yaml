@@ -1,0 +1,41 @@
+# =============================================================================
+#  web-ui — Deployment (frontend, nginx :8085)
+#  Stage 3.4 · thin static dashboard
+# =============================================================================
+#  nginx template uses ${PORT} env (default 8085) — set PORT here to match.
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-ui
+  namespace: robot-shop
+  labels:
+    app: web-ui
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-ui
+  template:
+    metadata:
+      labels:
+        app: web-ui
+    spec:
+      containers:
+        - name: web-ui
+          image: robot-shop/web-ui:1.0.0    # real image tag from ECR
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8085
+          env:
+            - name: PORT
+              value: "8085"
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits:   { cpu: 200m, memory: 128Mi }
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8085
+            initialDelaySeconds: 5
+            periodSeconds: 5

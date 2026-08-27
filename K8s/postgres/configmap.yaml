@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: robot-shop
+data:
+  # Property keys for postgres (values filled after `terraform apply`)
+  # host = module.data outputs.rds_endpoint  (RDS DNS)
+  POSTGRES_HOST: "<your-rds-endpoint>"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "<your-db-name>"

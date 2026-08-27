@@ -1,0 +1,10 @@
+apiVersion: v2
+name: robot-shop
+description: Three-tier microservices platform (Web UI -> 5 services -> RDS/ElastiCache) on AWS EKS
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+
+# Stage 3.5 — Helm chart. ArgoCD (Stage 5) syncs FROM this chart to the cluster.
+# The chart packages the same resources as K8s/*.yaml but parameterised per-env
+# (values.yaml = defaults; values-dev.yaml / values-prod.yaml override).

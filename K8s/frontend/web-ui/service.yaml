@@ -1,0 +1,19 @@
+# =============================================================================
+#  web-ui — Service
+#  Stage 3.4 · ClusterIP (fronted by the ALB Ingress)
+# =============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-ui
+  namespace: robot-shop
+  labels:
+    app: web-ui
+spec:
+  type: ClusterIP
+  selector:
+    app: web-ui
+  ports:
+    - port: 8085
+      targetPort: 8085
+      protocol: TCP

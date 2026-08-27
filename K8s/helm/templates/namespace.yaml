@@ -1,0 +1,7 @@
+# Stage 3.7 · Namespace for all robot-shop resources
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ include "robot-shop.namespace" . }}
+  labels:
+    {{- include "robot-shop.labels" (dict "root" . "app" "namespace") | nindent 4 }}

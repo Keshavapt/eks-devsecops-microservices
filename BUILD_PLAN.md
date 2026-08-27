@@ -11,8 +11,9 @@
 >
 > - [x] **Stage 0** Bootstrap (repo, git, README, gitignore) — **DONE** (initial commit made 📤)
 > - [x] **Stage 1** 6 containerized components (5 backends + web-ui) - DONE 24-Aug: code+tests, Dockerfiles, VERSION scheme, build/test scripts
-> - [~] **Stage 2** Infra base (VPC/SG/EC2) — \*coded + module-split + validate ✓, **not applied to AWS\***
-> - [ ] **Stage 3** K8s manifests
+> - [~] **Stage 2** Infra (VPC/SG/EC2 → EKS/ALB/RDS/Redis) — \*coded + validate ✓ **27-Aug**, **not yet applied to AWS\***
+> - [~] **Stage 3** K8s manifests — **all coded 27-Aug**: namespace + data tier + alb-controller + 5 backends + frontend + ingress
+>   **+ full Helm chart** (`K8s/helm/`, lint ✓ dev/prod template ✓). Gate pending cluster apply.
 > - [ ] **Stage 4** CI/CD
 > - [ ] **Stage 5** ArgoCD
 >
@@ -133,7 +134,7 @@ ci/templates/                           # reusable pipeline includes (Stage 4)
 ```
 IaaC/
 ├── main.tf                  # thin composition root → calls modules
-├── variables.tf             # declares every input (values live in tfvars)
+├── variables.tf             # every input (values live in tfvars)
 ├── provider.tf              # aws provider region + default_tags
 ├── backend.tf               # S3 remote-state backend (bucket must pre-exist)
 ├── data.tf                  # artifacts bucket (non-state) + versioning
@@ -141,9 +142,13 @@ IaaC/
 ├── terraform.tfvars         # ← ALL values here (region, cidrs, azs, ami, ports)
 ├── .gitignore
 └── modules/
-    ├── vpc/        main + variables + outputs   # VPC, 2 pub + 2 priv, IGW, NAT, route tables
-    ├── security/   main + variables + outputs   # runner SG: 22 + 9000 ingress(restricted) egress all
-    └── compute/    main + variables + outputs   # keypair + AMI data + EC2 runner
+    ├── vpc/        main+variables+outputs   # VPC, 2 pub + 2 priv, IGW, NAT, route tables
+    ├── security/   main+variables+outputs   # runner SG: 22 + 9000 ingress(restricted) egress all
+    ├── compute/    main+variables+outputs   # keypair + AMI data + EC2 runner
+    ├── iam/        main+variables+outputs   # EKS cluster + node roles + instance profile [CODED 27-Aug]
+    ├── eks/        main+variables+outputs   # EKS v1.30 + nodegroup + OIDC/IRSA + addons [CODED 27-Aug]
+    ├── alb/        main+variables+outputs   # LB-controller IRSA role (in-cluster deploy → K8s) [CODED 27-Aug]
+    └── data/       main+variables+outputs   # RDS Postgres + ElastiCache Redis (private) [REQUIREMENTS DONE 27-Aug]
 ```
 
 **Refactor checklist (done items marked `[x]`):**
@@ -158,9 +163,9 @@ IaaC/
 - [ ] 2.8a YOU+AWS console/CLI: create bucket `kpt-devvpc` (us-east-1) + enable versioning
 - [ ] 2.8b YOU+AWS IAM: create user `terraform-dev`, attach IaaC/policies/terraform-dev.json, configure creds (`aws configure`)
 - [ ] 2.8c TOGETHER: terraform init -migrate-state -> plan -> first apply
-- [ ] 2.9 Add EKS + IAM roles + ALB + RDS/ElastiCache — next build milestone
+- [x] 2.9 Add EKS + IAM roles + ALB + RDS/ElastiCache — **coded 27-Aug** (`iam`, `eks`, `alb` modules ✓; `data` as requirements doc ready to implement). Apply still pending 2.8.
 
-> ✅ **Terraform reorg gate:** config `validate`s with 0 errors ✅; not yet applied because the S3 state bucket `kpt-devvpc` must be created first.
+> ✅ **Terraform reorg gate:** config `validate`s with 0 errors ✅ (modules up through `eks` + `alb` wiring). Not applied because the S3 state bucket `kpt-devvpc` must be created first (2.8a).
 
 ### Stage 2 file map (original blueprint order, now equal to module split)
 
@@ -182,24 +187,51 @@ IaaC/
 
 ## Stage 3 — Kubernetes Deployment Manifests (P3)
 
-- [ ] 3.1 `K8s/base/00-namespace.yaml` — `robot-shop` namespace
-- [ ] 3.2 `K8s/base/01-database/*.yaml` — dev fallback statefulsets (Mongo/Redis/MySQL) **or** point to RDS
-- [ ] 3.3 `K8s/base/02-backend/<svc>/*` — per service: `deployment.yaml`, `service.yaml`, `configmap.yaml`, `secret.yaml`, `hpa.yaml`
-- [ ] 3.4 `K8s/base/03-frontend/*` — Web UI + ingress route
-- [ ] 3.5 `K8s/helm/Chart.yaml` — Helm chart
-- [ ] 3.6 `K8s/helm/values.yaml` — per-env overrides
-- [ ] 3.7 `K8s/helm/templates/*` — pod templates
+> **NOTE (27-Aug):** structure was built directly under `K8s/` (flat, no `base/` sub-folder) and
+> the DB tier uses **ExternalName Services pointing at RDS/ElastiCache** (not fallback statefulsets).
+> The ALB is created dynamically via an `Ingress` + the in-cluster Load Balancer Controller.
 
-> ✅ **Stage 3 gate (pending):** `kubectl get pods -n robot-shop` → all services **Running/Ready** (readiness probes passing); internal services reachable via ClusterIP.
+- [x] 3.1 `K8s/namespace.yaml` — `robot-shop` namespace
+- [x] 3.2 `K8s/postgres/*` + `K8s/redis/*` — ExternalName Services → RDS/ElastiCache + configmaps/secret
+- [x] 3.2b `K8s/alb-controller/*` — in-cluster AWS Load Balancer Controller (SA + RBAC + Deployment, NO Helm)
+- [x] 3.3 `K8s/backend/<svc>/*` — per service: deployment + service + configmap + hpa (**added 27-Aug**)
+- [x] 3.4 `K8s/frontend/web-ui/*` + `K8s/ingress.yaml` — Web UI deployment + ALB ingress route (**added 27-Aug**)
+- [x] 3.5 `K8s/helm/Chart.yaml` — Helm chart (**done 27-Aug**, lint PASS)
+- [x] 3.6 `K8s/helm/values.yaml` — defaults + `values-dev.yaml` / `values-prod.yaml` per-env overrides (**done 27-Aug**)
+- [x] 3.7 `K8s/helm/templates/*` — namespace / postgres / redis / backend loop / frontend / ingress templates (**done 27-Aug**; `helm template dev|prod` both render clean)
+
+> ✅ **Stage 3 gate (pending apply):** `kubectl get pods -n robot-shop` → all services **Running/Ready**
+> (probes passing); internal services reachable via ClusterIP; ingress provisions an ALB.
+> Two deployment paths now exist for the same resources:
+> **YAML-first** = `kubectl apply -Rf K8s/` ; **chart** = `helm upgrade --install robot-shop K8s/helm -f <env>.yaml`.
 
 ---
 
 ## Stage 4 — CI/CD Pipeline (P5)
 
+> **Why we built the cloud manually first (instead of waiting for CI/CD):**
+> The CI/CD pipeline's whole job is to test/build/push **application images** and
+> (with GitOps, Stage 5) **deploy them**. But it can only do that *into an
+> already-existing cluster*. There's a chicken-and-egg:
+>
+> - The EKS cluster / VPC / RDS / ALB must **exist before** the pipeline can
+>   deploy anything into them (`kubectl`/ArgoCD need a live kubeconfig + a
+>   namespace to target).
+> - Provisioning infrastructure is a **one-time bootstrap** → done manually once,
+>   verified by inspecting `terraform plan`/outputs. The pipeline is for the
+>   **recurring app build/push/release loop**, not for the initial cloud bring-up.
+> - So: **manual apply of Terraform (Stage 2) = turn on the lights**; **CI/CD
+>   (Stage 4) = keep shipping app code**. One does not replace the other.
+>
+> Once infra is up, the pipeline automates the app side. (Terraform itself can be
+> automated later via `gitlab-ci` terraform plan/apply — optional, noted at 4.3.)
+
 - [ ] 4.1 `.gitlab-ci.yml` — 5 stages: compile/test → SonarQube gate → Trivy → Docker build → push (tag = `$CI_COMMIT_SHORT_SHA`, never `latest`)
 - [ ] 4.2 `sonar-project.properties` — quality-gate config
+- [ ] 4.3 (optional) Terraform stage — `terraform init-format` in CI + `plan` on MR / `apply` on merge (mirrors the manual 2.8 flow) — only after manual bootstrap works
+- [ ] 4.4 Wire existing `common/gitlab-ci-build.yml` include + `common/image-tag.sh` tag policy into the pipeline
 
-> ✅ **Stage 4 gate (pending):** pipeline runs **5 stages green**; immutable image tag pushed to Docker Hub / ECR.
+> ✅ **Stage 4 gate (pending):** pipeline runs **5 stages green**; immutable image tag pushed to Docker Hub / ECR; CI-built image tag is what Stage 3 manifests reference.
 
 ---
 
