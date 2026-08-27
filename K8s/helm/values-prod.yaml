@@ -1,0 +1,66 @@
+# =============================================================================
+#  PROD overrides (us-west-2) — Tightened: HTTPS, more replicas, Multi-AZ endpoints
+#  Usage: helm upgrade --install robot-shop . -f values-prod.yaml --namespace robot-shop
+# =============================================================================
+namespace: robot-shop
+
+images:
+  repository: 012345678901.dkr.ecr.us-west-2.amazonaws.com   # your prod ECR
+  tag: ""                                                    # CI sets = $CI_COMMIT_SHORT_SHA
+  pullPolicy: Always                                         # immutable tags -> Always pull is fine
+
+postgres:
+  externalName: mydb-prod.c4abc123.us-west-2.rds.amazonaws.com
+  port: 5432
+  db: template_3tier
+  # NO plaintext password here in prod — use Secrets Manager / CSI driver.
+  # (leave user/password empty and inject via the backend Secret override)
+
+redis:
+  externalName: myredis-prod.qwerty.ng.0001.usw2.cache.amazonaws.com
+  port: 6379
+
+ingress:
+  scheme: internet-facing
+  targetType: ip
+  listenPorts: '[{"HTTPS":443}]'     # prod: HTTPS only
+  healthcheckPath: /actuator/health
+
+services:
+  - name: api-gateway
+    port: 8080
+    replicas: 3
+    db: none
+    path: /api/gateway
+  - name: auth-service
+    port: 8084
+    replicas: 3
+    db: postgres
+    path: /api/auth
+  - name: product-service
+    port: 8082
+    replicas: 3
+    db: postgres
+    path: /api/products
+  - name: payment-service
+    port: 8083
+    replicas: 3
+    db: postgres
+    path: /api/payments
+  - name: notification-service
+    port: 8081
+    replicas: 3
+    db: redis
+    path: /api/notifications
+
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 10
+  avgCpuUtilization: 60
+
+frontend:
+  enabled: true
+  port: 8085
+  replicas: 3
+  image: 012345678901.dkr.ecr.us-west-2.amazonaws.com/web-ui
+  path: /

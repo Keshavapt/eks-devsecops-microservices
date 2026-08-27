@@ -94,3 +94,34 @@ variable "artifact_bucket" {
   description = "S3 bucket name for application assets/artifacts (NOT the tfstate bucket)"
   type        = string
 }
+
+# --- EKS (module.eks) ---
+variable "eks_node_instance_type" {
+  description = "EC2 instance type for the EKS worker nodes"
+  type        = string
+  default     = "t3.medium"
+}
+
+variable "eks_admin_iam_role_arn" {
+  description = "IAM role/user ARN granted kubectl ClusterAdmin (set in tfvars; '' = skip)"
+  type        = string
+  default     = ""
+}
+# =============================================================================
+#  Stage 2.9 — VARIABLES TO ADD (comment-only requirements; uncomment & declare
+#  as you implement the corresponding modules). Values live in terraform.tfvars.
+# =============================================================================
+# -- EKS (module.eks) --
+# (eks_node_instance_type / eks_admin_iam_role_arn now declared above)
+
+# -- DATA (module.data) --
+# variable "db_username"           { type = string }
+# variable "db_name"               { type = string; default = "template_3tier" }
+# variable "db_password"           { type = string; sensitive = true }  # prefer random_password
+# variable "rds_multi_az"          { type = bool;   default = false }   # true for prod
+# variable "redis_node_type"       { type = string; default = "cache.t3.micro" }
+
+# -- ALB (module.alb) --
+# variable "alb_https_cidr"        { type = list(string); default = ["0.0.0.0/0"] }
+# variable "cert_arn"              { type = string; default = "" }  # ACM, prod only
+# ---------------------------------------------------------------------------
