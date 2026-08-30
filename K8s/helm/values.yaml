@@ -8,7 +8,7 @@ namespace: robot-shop
 
 # --- image policy (immutable tag, never :latest in prod) ---
 images:
-  repository: robot-shop          # docker-hub/ECR prefix, e.g. 123456.dkr.ecr.us-east-1.amazonaws.com
+  repository: 010545334626.dkr.ecr.us-east-1.amazonaws.com/robot-shop   # ECR (dev, us-east-1)
   tag: 1.0.0                      # CI sets this = $CI_COMMIT_SHORT_SHA (immutable)
   pullPolicy: IfNotPresent
 

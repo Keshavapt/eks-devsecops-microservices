@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
         - name: product-service
-          image: robot-shop/product-service:1.0.0   # real image tag from ECR
+          image: 010545334626.dkr.ecr.us-east-1.amazonaws.com/robot-shop/product-service:1.0.0   # real image tag from ECR
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8082
