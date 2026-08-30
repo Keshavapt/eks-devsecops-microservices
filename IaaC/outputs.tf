@@ -31,3 +31,13 @@ output "sonarqube_url" {
   description = "SonarQube Web UI access URL"
   value       = "http://${module.compute.runner_public_ip}:9000"
 }
+
+output "cluster_name" {
+  description = "EKS cluster name (aws eks update-kubeconfig --name)"
+  value       = module.eks.cluster_name
+}
+
+output "lb_controller_role_arn" {
+  description = "IRSA role for the in-cluster AWS Load Balancer Controller (paste into K8s/alb-controller/01-service-account.yaml)"
+  value       = module.alb.lb_controller_role_arn
+}

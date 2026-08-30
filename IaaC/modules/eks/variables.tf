@@ -58,6 +58,12 @@ variable "node_disk_size" {
   default = 20
 }
 
+variable "node_ami_type" {
+  description = "Node group AMI family. AL2023_x86_64_STANDARD = currently supported default; AL2_x86_64 is no longer published for new 1.30 clusters"
+  type        = string
+  default     = "AL2023_x86_64_STANDARD"
+}
+
 variable "node_max_unavailable" {
   type    = number
   default = 1

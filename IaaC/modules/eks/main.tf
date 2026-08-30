@@ -78,6 +78,12 @@ resource "aws_eks_node_group" "this" {
   instance_types  = [var.instance_type]
   subnet_ids      = var.private_subnet_ids
 
+  # AL2023 — the currently supported EKS AMI family.
+  # (AL2 EKS AMIs are no longer published for new 1.30 clusters; without this
+  #  line the default falls back to AL2_x86_64 and CreateNodegroup fails with
+  #  "Requested AMI for this version 1.30 is not supported".)
+  ami_type = var.node_ami_type
+
   scaling_config {
     desired_size = var.node_desired_size
     max_size     = var.node_max_size
@@ -139,7 +145,12 @@ resource "aws_eks_addon" "kube_proxy" {
   addon_name   = "kube-proxy"
 }
 
+# coredns runs as a Deployment (2 replicas) — it CANNOT reach ACTIVE with zero
+# worker nodes (that is what caused the 20-min DEGRADED timeout on first apply).
+# Ordering it after the node group guarantees pods can schedule immediately.
 resource "aws_eks_addon" "coredns" {
   cluster_name = aws_eks_cluster.this.name
   addon_name   = "coredns"
+
+  depends_on = [aws_eks_node_group.this]
 }
