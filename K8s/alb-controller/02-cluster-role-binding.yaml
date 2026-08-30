@@ -1,0 +1,48 @@
+# =============================================================================
+#  AWS LOAD BALANCER CONTROLLER — RBAC: ClusterRole (what the controller may do
+#  INSIDE Kubernetes) + ClusterRoleBinding (bind that to the ServiceAccount)
+#  Stage 2.9/3 · NO HELM
+# =============================================================================
+#  This is SEPARATE from the AWS IAM permissions (module.alb permission policy).
+#  Think of two planes:
+#    - AWS IAM role  -> what it may do on AWS (create ALBs, SGs, …)
+#    - This RBAC     -> what it may do INSIDE the cluster (read Services, watch
+#                       Ingress, update status, …)
+#  The controller needs BOTH. These rules are the official ones.
+# -----------------------------------------------------------------------------
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/name: aws-load-balancer-controller
+  name: aws-load-balancer-controller
+rules:
+  - apiGroups: ["", "extensions"]
+    resources: ["ingresses", "ingresses/status", "services", "services/status",
+                "nodes", "nodes/status", "pods", "endpoints", "events",
+                "namespaces", "configmaps", "secrets"]
+    verbs: ["get", "list", "watch", "update", "patch", "create", "delete"]
+  - apiGroups: ["extensions", "networking.k8s.io"]
+    resources: ["ingressclasses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "watch", "update", "patch", "create", "delete"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/name: aws-load-balancer-controller
+  name: aws-load-balancer-controller
+subjects:
+  - kind: ServiceAccount
+    name: aws-load-balancer-controller    # MUST match the ServiceAccount above
+    namespace: kube-system
+roleRef:
+  kind: ClusterRole
+  name: aws-load-balancer-controller
+  apiGroup: rbac.authorization.k8s.io

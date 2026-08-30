@@ -1,16 +1,16 @@
-# backend.tf — S3 remote state + locking.
-# (Note: this was previously inline in provider.tf — separated for clarity.)
+# backend.tf — S3 remote state + locking (PARTIAL CONFIGURATION).
 #
-# The bucket referenced by var.state_bucket must be created manually first.
-# Only once the bucket exists, enable this by ensuring provider.tf still loads
-# it and run:  terraform init -migrate-state
+# Backend blocks may NOT reference variables (resolved before var evaluation),
+# so concrete values live in per-environment files instead:
+#
+#   environments/dev.backend.hcl    -> terraform init -backend-config=environments/dev.backend.hcl
+#   environments/prod.backend.hcl   -> same with prod values
+#
+# Bucket must pre-exist (bootstrap problem): kpt-devvpc (dev) / kpt-devvpc-prod (prod).
+# Locking uses the S3-native lockfile (use_lockfile); DynamoDB locking is deprecated.
 
 terraform {
   backend "s3" {
-    bucket       = var.state_bucket
-    key          = "three-tier/${var.environment}/terraform.tfstate"
-    region       = var.aws_region
-    use_lockfile = true
-    encrypt      = true
+    encrypt = true
   }
 }

@@ -1,0 +1,32 @@
+# Stage 3.7 · PostgreSQL bridged to RDS via ExternalName (no pod, AWS-managed)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-config
+  namespace: {{ include "robot-shop.namespace" . }}
+data:
+  POSTGRES_HOST: {{ .Values.postgres.externalName | quote }}
+  POSTGRES_PORT: {{ .Values.postgres.port | quote }}
+  POSTGRES_DB: {{ .Values.postgres.db | quote }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-secret
+  namespace: {{ include "robot-shop.namespace" . }}
+type: Opaque
+stringData:
+  POSTGRES_USER: {{ .Values.postgres.user | quote }}
+  POSTGRES_PASSWORD: {{ .Values.postgres.password | quote }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: {{ include "robot-shop.namespace" . }}
+spec:
+  type: ExternalName
+  externalName: {{ .Values.postgres.externalName }}
+  ports:
+    - port: {{ .Values.postgres.port }}
+      targetPort: {{ .Values.postgres.port }}

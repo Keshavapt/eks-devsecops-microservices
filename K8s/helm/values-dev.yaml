@@ -1,0 +1,27 @@
+# =============================================================================
+#  DEV overrides (us-east-1) — layer on top of values.yaml during helm install/upgrade
+#  Usage: helm template . -f values-dev.yaml   |   helm upgrade --install -f values-dev.yaml
+# =============================================================================
+namespace: robot-shop
+
+images:
+  repository: robot-shop
+  tag: dev-1.0.0
+  pullPolicy: IfNotPresent
+
+# dev: one small RDS node, no Multi-AZ (cheap). Values mirror terraform.tfvars `dev`.
+postgres:
+  externalName: mydb.c4abc123.us-east-1.rds.amazonaws.com
+  port: 5432
+  db: template_3tier
+  user: postgres
+  password: dev-local-changeme
+
+redis:
+  externalName: myredis.qwerty.ng.0001.use1.cache.amazonaws.com
+  port: 6379
+
+ingress:
+  scheme: internet-facing
+  targetType: ip
+  listenPorts: '[{"HTTP":80}]'     # dev: plain HTTP on 80

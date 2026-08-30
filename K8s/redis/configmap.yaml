@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-config
+  namespace: robot-shop
+data:
+  # Property keys for the redis endpoint (values filled after `terraform apply`)
+  # host = module.data outputs.redis_endpoint  (ElastiCache DNS)
+  REDIS_HOST: "<your-elasticache-endpoint>"
+  REDIS_PORT: "6379"

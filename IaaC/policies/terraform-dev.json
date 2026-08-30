@@ -1,0 +1,52 @@
+{
+  "_comment": [
+    "Starter least-privilege policy for the identity running Terraform (Stage 2 scope).",
+    "Covers: remote-state bucket access + artifacts bucket + all EC2/VPC APIs.",
+    "NOT included (add at 2.9 EKS step): iam:CreateRole, iam:PassRole, eks:*, elasticloadbalancing:*, rds:*, elasticache:*, logs:*.",
+    "Attach to a dedicated IAM user (e.g. terraform-dev); use its keys for `aws configure`.",
+    "Refine later: replace ec2:* with individual actions once comfortable."
+  ],
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TerraformRemoteState",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::kpt-devvpc",
+        "arn:aws:s3:::kpt-devvpc/*"
+      ]
+    },
+    {
+      "Sid": "ArtifactsBucketsManagedByTerraform",
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket",
+        "s3:ListBucket",
+        "s3:GetBucketVersioning",
+        "s3:PutBucketVersioning",
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:PutEncryptionConfiguration",
+        "s3:GetEncryptionConfiguration",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:GetBucketPublicAccessBlock"
+      ],
+      "Resource": ["arn:aws:s3:::kpt-*", "arn:aws:s3:::kpt-*/*"]
+    },
+    {
+      "Sid": "NetworkingComputeCurrentScope",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:*"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
