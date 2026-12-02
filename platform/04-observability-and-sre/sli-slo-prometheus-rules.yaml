@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: order-service-slo-rules
+  namespace: team-checkout
+  labels:
+    role: alert-rules
+    app.kubernetes.io/name: order-service
+spec:
+  groups:
+    - name: order-service-slis
+      rules:
+        # SLI 1: Availability (Target 99.9% 5-minute success rate)
+        - record: job:http_requests_success_ratio:rate5m
+          expr: |
+            sum(rate(http_requests_total{job="order-service", status!~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="order-service"}[5m]))
+
+        # Alert: High Error Rate (SLO Breach Risk)
+        - alert: OrderServiceHighErrorRate
+          expr: job:http_requests_success_ratio:rate5m < 0.999
+          for: 3m
+          labels:
+            severity: critical
+            tier: application
+          annotations:
+            summary: "Order Service error budget burning fast (Availability < 99.9%)"
+            description: "Current success ratio is {{ $value | printf \"%.4f\" }} over the last 5m."
+            runbook_url: "https://runbooks.internal.platform/sre/order-service-rca"
+
+        # SLI 2: Latency P99 (Target < 200ms)
+        - record: job:http_request_duration_seconds:p99_5m
+          expr: |
+            histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket{job="order-service"}[5m])) by (le))
+
+        # Alert: High P99 Latency
+        - alert: OrderServiceHighLatencyP99
+          expr: job:http_request_duration_seconds:p99_5m > 0.200
+          for: 5m
+          labels:
+            severity: warning
+            tier: application
+          annotations:
+            summary: "Order Service P99 latency exceeded 200ms"
+            description: "P99 latency is currently {{ $value }}s."
+            runbook_url: "https://runbooks.internal.platform/sre/order-service-latency"

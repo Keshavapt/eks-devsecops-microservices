@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-workloads
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            cluster: in-cluster
+            namespace: platform-dev
+            autoSync: true
+          - env: prod
+            cluster: in-cluster
+            namespace: platform-prod
+            autoSync: false
+  template:
+    metadata:
+      name: '{{env}}-app-service'
+    spec:
+      project: default
+      source:
+        repoURL: 'https://github.com/ptkeshava/platform-engineering.git'
+        targetRevision: HEAD
+        path: '02-gitops-and-environments/apps/overlays/{{env}}'
+      destination:
+        server: 'https://kubernetes.default.svc'
+        namespace: '{{namespace}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

@@ -1,0 +1,16 @@
+# FinOps Standard: Required Workload Labels for Kubecost & Cloud Billing
+# Every namespace and pod must include these 4 labels for cost-attribution chargebacks:
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: finops-labeling-standard
+  namespace: kube-system
+data:
+  required_labels.json: |
+    {
+      "platform.internal/cost-center": "e.g., checkout-core, data-eng, search",
+      "platform.internal/environment": "dev | staging | prod",
+      "platform.internal/owner": "team-checkout@company.com",
+      "platform.internal/business-unit": "retail-commerce"
+    }

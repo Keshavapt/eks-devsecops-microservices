@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-processing-service
+  description: Handles order fulfillment, inventory reservations, and payment processing.
+  tags:
+    - java
+    - spring-boot
+    - microservice
+    - tier-2
+  annotations:
+    backstage.io/source-location: url:https://gitlab.com/ptkesava/a-3tier-architecture/tree/main/backend/order-service
+    backstage.io/techdocs-ref: dir:.
+    argocd/app-name: order-processing-service-prod
+    grafana/dashboard-selector: "service=order-processing-service"
+    prometheus.io/rule: "order_processing_sli_rules"
+    pagerduty.com/service-id: "P1A2B3C"
+  links:
+    - url: https://grafana.internal.platform/d/orders/golden-signals
+      title: Grafana Dashboard
+      icon: dashboard
+    - url: https://argocd.internal.platform/applications/order-processing-service-prod
+      title: ArgoCD Deployment
+      icon: git
+    - url: https://runbooks.internal.platform/sre/order-service-rca
+      title: Operational Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:checkout-squad
+  system: e-commerce-core
+  providesApis:
+    - order-api-v1
+  consumesApis:
+    - payment-api-v1
+    - product-catalog-api-v1
+  dependsOn:
+    - resource:default/postgres-order-db
+    - resource:default/redis-session-cache

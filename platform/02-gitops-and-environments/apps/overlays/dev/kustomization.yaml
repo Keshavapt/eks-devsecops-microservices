@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: platform-dev
+
+resources:
+  - ../../base
+
+namePrefix: dev-
+
+images:
+  - name: registry.internal.platform/apps/app-service
+    newTag: dev-latest
+
+replicas:
+  - name: app-service
+    count: 1
